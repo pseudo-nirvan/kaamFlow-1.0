@@ -1,0 +1,24 @@
+# Node
+node_modules
+npm-debug.log*
+
+# Next.js
+.next
+out
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# TypeScript
+*.tsbuildinfo
+
+# Dev files
+.git
+.gitignore
+README.md
+*.md
+
+# Tests
+coverage
