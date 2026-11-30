@@ -10,30 +10,33 @@ import type { ApiErrorResponse } from '@/types/api.types';
 
 // ---- HTTP status helpers -----------------------------------------------
 
-export function badRequest(message: string): NextResponse<ApiErrorResponse> {
+export function badRequest(
+  message: string,
+  details?: Record<string, string>,
+): NextResponse<ApiErrorResponse> {
   return NextResponse.json<ApiErrorResponse>(
-    { success: false, error: message },
-    { status: 400 }
+    details ? { success: false, error: message, details } : { success: false, error: message },
+    { status: 400 },
   );
 }
 
 export function unauthorized(message = 'Unauthorized'): NextResponse<ApiErrorResponse> {
   return NextResponse.json<ApiErrorResponse>(
     { success: false, error: message },
-    { status: 401 }
+    { status: 401 },
   );
 }
 
 export function notFound(message = 'Resource not found'): NextResponse<ApiErrorResponse> {
   return NextResponse.json<ApiErrorResponse>(
     { success: false, error: message },
-    { status: 404 }
+    { status: 404 },
   );
 }
 
 export function internalError(message = 'Internal server error'): NextResponse<ApiErrorResponse> {
   return NextResponse.json<ApiErrorResponse>(
     { success: false, error: message },
-    { status: 500 }
+    { status: 500 },
   );
 }

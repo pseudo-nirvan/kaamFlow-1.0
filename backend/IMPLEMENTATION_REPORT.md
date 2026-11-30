@@ -1,135 +1,113 @@
-# KaamFlow Backend — Task 1 Implementation Report
+# KaamFlow Backend — Foundation Audit, Repair & Verification Report
 
 **Branch:** `backend-foundation`  
 **Developer:** Nirvan  
 **Date:** 2026-11-30  
-**Status:** Foundation complete — ready for review
+**Status:** Repaired and verified (npm/TS/build/health tested; Docker CLI unavailable in test environment)
 
 ---
 
 ## 1. Project Objective
 
-Establish a clean, independently runnable Next.js REST API backend for KaamFlow — a voice-first home maintenance and repair management platform for India.
+Establish a clean, reproducible, independently runnable Next.js REST API backend foundation for KaamFlow — a voice-first home maintenance and repair management platform for India.
 
-This task covers the **foundation only**: project structure, shared types, one live endpoint (`GET /api/v1/health`), environment configuration, and Docker preparation. No business logic, Supabase integration, or voice processing is implemented yet.
+Scope of this task: audit, repair, and verify the backend foundation (`GET /api/v1/health`, dependency lockfile, Docker build configuration, environment validation, and input validation/error helpers) and inspect Raja's `frontend` branch without modifying it. Voice AI, Supabase persistence, WhatsApp integration, jobs/enquiries endpoints, and authentication remain out of scope until approved.
 
 ---
 
 ## 2. Backend Architecture
 
-- **Framework:** Next.js 15 (App Router, API route handlers only)
-- **Language:** TypeScript 5.7, strict mode enabled
-- **Runtime:** Node.js 20 LTS
-- **Package manager:** npm
-- **Port:** 8000
-- **Host binding:** `0.0.0.0` (via Next.js `--hostname` flag in production / Docker)
-- **Source root:** `backend/src/`
-- **API prefix:** `/api/v1/`
+- **Framework:** Next.js 15.1.0 (App Router, API route handlers only, `output: 'standalone'`)
+- **Language:** TypeScript 5.7+ (`strict: true`)
+- **Runtime:** Node.js 20 LTS targeted in Docker (`>=20.0.0` in `package.json`; verified locally on Node `v24.21.0` / npm `11.19.0`)
+- **Package manager:** npm (with committed `package-lock.json`)
+- **Port:** `8000`, bound to `0.0.0.0`
 
 ---
 
-## 3. Folder and File Structure
+## 3. Actual Repository & Backend Structure
 
 ```text
-backend/
-├── src/
-│   ├── app/
-│   │   └── api/
-│   │       └── v1/
-│   │           └── health/
-│   │               └── route.ts          # GET /api/v1/health
-│   ├── lib/
-│   │   ├── errors.ts                     # HTTP error response helpers
-│   │   └── validation.ts                 # Input validation utilities
-│   ├── services/                         # Empty — reserved for Task 2+
-│   ├── types/
-│   │   ├── api.types.ts                  # API response envelopes
-│   │   ├── enquiry.types.ts              # CustomerEnquiry, ExtractedEnquiry
-│   │   └── job.types.ts                  # Job, Technician, JobStatus
-│   └── config/
-│       └── env.ts                        # Centralised env config (server-only)
-├── package.json
-├── tsconfig.json
-├── next.config.ts
-├── Dockerfile
-├── .dockerignore
-└── README.md
-
-Root:
-├── compose.yaml                          # Docker Compose (backend service defined)
-├── .env.example                          # Environment variable template
-└── README.md                             # Updated project overview
+kaamFlow-1.0/ (backend-foundation branch)
+├── backend/
+│   ├── src/
+│   │   ├── instrumentation.ts              # Production startup env validation hook
+│   │   ├── app/
+│   │   │   └── api/
+│   │   │       └── v1/
+│   │   │           └── health/
+│   │   │               └── route.ts        # GET /api/v1/health
+│   │   ├── config/
+│   │   │   └── env.ts                      # Server-only env parsing & validation
+│   │   ├── lib/
+│   │   │   ├── errors.ts                   # HTTP error response helpers
+│   │   │   └── validation.ts               # Phone, field, and JSON payload validators
+│   │   └── types/
+│   │       ├── api.types.ts
+│   │       ├── enquiry.types.ts
+│   │       └── job.types.ts
+│   ├── package.json
+│   ├── package-lock.json                   # Generated and verified with npm ci
+│   ├── tsconfig.json
+│   ├── next.config.ts
+│   ├── Dockerfile
+│   ├── .dockerignore
+│   ├── README.md
+│   └── IMPLEMENTATION_REPORT.md
+├── frontend/
+│   └── GuideLines.pdf                      # Authoritative product spec (untouched)
+├── compose.yaml                            # Backend service only (frontend pending integration)
+├── .env.example
+├── .gitignore
+├── README.md
+└── readme.md                               # Pre-existing lowercase file on repo (untouched)
 ```
 
-> **Note:** `backend/src/services/` is intentionally empty — it is a placeholder directory for future service modules (enquiry processing, job management, technician dispatch). GitHub does not store empty directories; it will appear once the first service file is added in Task 2.
+> Note: `backend/src/services/` is not stored by Git while empty; it will be created when the first service module is added in Task 2.
 
 ---
 
-## 4. Technologies and Exact Dependency Versions
+## 4. Technologies and Dependency Versions
 
-| Package | Version | Purpose |
-|---------|---------|--------|
-| `next` | 15.1.0 | Framework (App Router, API routes) |
-| `react` | 19.0.0 | Required peer dep for Next.js |
-| `react-dom` | 19.0.0 | Required peer dep for Next.js |
-| `typescript` | ^5.7.0 | Static typing, strict mode |
-| `@types/node` | ^22.0.0 | Node.js type definitions |
-| `@types/react` | ^19.0.0 | React type definitions |
-| `@types/react-dom` | ^19.0.0 | React DOM type definitions |
-| Node.js | 20 LTS | Runtime |
-| npm | bundled with Node 20 | Package manager |
+From `backend/package.json` and generated `backend/package-lock.json`:
 
----
+| Package | Declared | Purpose |
+|---------|----------|---------|
+| `next` | `15.1.0` | App Router API framework |
+| `react` | `19.0.0` | Next.js peer dependency |
+| `react-dom` | `19.0.0` | Next.js peer dependency |
+| `typescript` | `^5.7.0` | TypeScript compiler |
+| `@types/node` | `^22.0.0` | Node.js types |
+| `@types/react` | `^19.0.0` | React types |
+| `@types/react-dom` | `^19.0.0` | React DOM types |
 
-## 5. Files Created and Modified
-
-### New files — `backend-foundation` branch
-
-| File | Action |
-|------|--------|
-| `backend/package.json` | Created |
-| `backend/tsconfig.json` | Created |
-| `backend/next.config.ts` | Created |
-| `backend/Dockerfile` | Created |
-| `backend/.dockerignore` | Created |
-| `backend/README.md` | Created |
-| `backend/IMPLEMENTATION_REPORT.md` | Created |
-| `backend/src/app/api/v1/health/route.ts` | Created |
-| `backend/src/lib/errors.ts` | Created |
-| `backend/src/lib/validation.ts` | Created |
-| `backend/src/config/env.ts` | Created |
-| `backend/src/types/api.types.ts` | Created |
-| `backend/src/types/enquiry.types.ts` | Created |
-| `backend/src/types/job.types.ts` | Created |
-| `compose.yaml` | Created (root) |
-| `.env.example` | Created (root) |
-| `README.md` | Updated (root) |
-
-### Untouched files
-
-| File | Reason |
-|------|--------|
-| `.gitignore` | Already correct; no additions required |
-| `frontend/GuideLines.pdf` | Raja's file — not modified |
+> Security note observed during `npm ci`: npm warns `next@15.1.0` has a published vulnerability (`CVE-2025-66478`). Dependencies were not arbitrarily upgraded in this repair task per scope rules; schedule a Next.js patch upgrade before production deployment.
 
 ---
 
-## 6. Purpose of Each Important File
+## 5. Issues Discovered & Fixes Implemented
 
-| File | Purpose |
-|------|--------|
-| `src/app/api/v1/health/route.ts` | The only functional endpoint. Returns service name and health status. |
-| `src/config/env.ts` | Single source of truth for all environment variables. Server-only. |
-| `src/lib/errors.ts` | Shared HTTP error factories (`badRequest`, `notFound`, etc.) for clean route handlers. |
-| `src/lib/validation.ts` | Lightweight input validators. No external schema lib yet. |
-| `src/types/api.types.ts` | Typed API envelope interfaces used by all route handlers. |
-| `src/types/enquiry.types.ts` | Types for raw customer enquiries and LLM-extracted structured data. |
-| `src/types/job.types.ts` | Types for jobs, technicians, job statuses, and service categories. |
-| `next.config.ts` | Configures standalone output for Docker and CORS headers for `/api/*`. |
-| `tsconfig.json` | TypeScript strict mode, path alias `@/*` → `src/*`. |
-| `Dockerfile` | Multi-stage build: builder + slim production runner on Node 20 Alpine. |
-| `compose.yaml` | Docker Compose with backend service, health check, and env passthrough. |
-| `.env.example` | Documents all required variables. Safe to commit. |
+| Area | Issue Discovered | Fix Implemented |
+|------|-----------------|-----------------|
+| **A. Lockfile** | `backend/package-lock.json` was missing, so `npm ci` and deterministic Docker builds could not run. | Generated `backend/package-lock.json` with `npm install --package-lock-only` and verified clean `npm ci`. |
+| **B. Dockerfile** | `Dockerfile` ran `COPY --from=builder /app/public ./public`, which would fail because `backend/public/` does not exist; also used `package-lock.json*` wildcard and 2 stages instead of a dedicated `deps` stage. | Updated `backend/Dockerfile` to 3 stages (`deps` -> `builder` -> `runner`), `COPY package.json package-lock.json ./`, `mkdir -p /app/public`, non-root `nextjs` (UID 1001), `HOSTNAME=0.0.0.0`, `PORT=8000`, `NEXT_TELEMETRY_DISABLED=1`, copying only `.next/standalone` and `.next/static`. |
+| **C. Env validation** | `env.ts` parsed `PORT` with unvalidated `parseInt` (allowing `NaN`/invalid ports), did not validate `SUPABASE_URL` format, and `validateProductionEnv()` was never called at server startup. | Replaced `backend/src/config/env.ts` with `parsePort` (`1–65535`) and full `validateProductionEnv()` (checking missing keys + valid `new URL(env.supabaseUrl)`), and added `backend/src/instrumentation.ts` to invoke `validateProductionEnv()` when `NEXT_RUNTIME === "nodejs"`. |
+| **D. Validation & Errors** | `isValidPhoneIN` rejected `+91` / `91` prefixes and spaced/hyphenated formats; `requireFields` forced every required field to be a non-empty string (breaking numbers/booleans); no JSON body error helper existed; `badRequest` did not pass `details`. | Updated `backend/src/lib/validation.ts` (`isValidPhoneIN` supports `9876543210`, `919876543210`, `+919876543210`, spaces/hyphens/parens; `requireFields` accepts `0`/`false`/objects while rejecting `null`/`undefined`/blank strings/arrays; added `parseJsonBody` for empty/malformed JSON) and added optional `details` to `badRequest()` in `backend/src/lib/errors.ts`. |
+| **E. Docs** | Earlier `IMPLEMENTATION_REPORT.md` marked tests as unexecuted and docs had minor inaccuracies (`npm install` vs `npm ci`, missing `package-lock.json` and `instrumentation.ts`). | Updated `README.md`, `backend/README.md`, and `backend/IMPLEMENTATION_REPORT.md` with actual verified outputs. |
+
+---
+
+## 6. Files Created and Modified in This Repair
+
+- `backend/package-lock.json` (created)
+- `backend/src/instrumentation.ts` (created)
+- `backend/Dockerfile` (updated)
+- `backend/src/config/env.ts` (updated)
+- `backend/src/lib/validation.ts` (updated)
+- `backend/src/lib/errors.ts` (updated)
+- `backend/README.md` (updated)
+- `backend/IMPLEMENTATION_REPORT.md` (updated)
+- `README.md` (updated)
 
 ---
 
@@ -137,9 +115,9 @@ Root:
 
 | Method | Path | Auth | Status |
 |--------|------|------|--------|
-| GET | `/api/v1/health` | None | ✅ Implemented |
+| `GET` | `/api/v1/health` | None | Implemented and tested (dev + prod standalone) |
 
-### Expected response
+Response:
 
 ```json
 {
@@ -153,173 +131,55 @@ Root:
 
 ## 8. Environment Variables
 
-| Variable | Required | Default | Exposed to browser |
-|----------|----------|---------|--------------------|
-| `PORT` | No | `8000` | No |
-| `FRONTEND_ORIGIN` | No | `http://localhost:3000` | No |
-| `SUPABASE_URL` | Production | — | No |
-| `SUPABASE_SERVICE_ROLE_KEY` | Production | — | **Never** |
-| `OPENAI_API_KEY` | Voice features | — | No |
-| `NEXT_PUBLIC_API_BASE_URL` | Frontend only | `http://localhost:8000` | Yes (frontend only) |
-
-The backend starts without Supabase or OpenAI credentials in development.
+- `PORT` (default `8000`, integer `1–65535`)
+- `FRONTEND_ORIGIN` (default `http://localhost:3000`)
+- `SUPABASE_URL` (optional in dev; required valid URL in `NODE_ENV=production`)
+- `SUPABASE_SERVICE_ROLE_KEY` (optional in dev; required in `NODE_ENV=production`; never exposed via `NEXT_PUBLIC_*`)
+- `OPENAI_API_KEY` (optional in both dev and prod startup until voice/AI features are enabled)
 
 ---
 
-## 9. Dockerfile and Docker Compose Details
+## 9. Verification Results (Actual Commands Executed)
 
-### Dockerfile
+### Implemented and Tested
 
-- **Multi-stage**: `builder` (full Node 20 Alpine + deps + build) → `runner` (slim, non-root)
-- **Non-root user**: `nextjs` (UID 1001) for security
-- **Standalone output**: Copies only `.next/standalone` and `.next/static` to runner
-- **Port**: 8000
-- **Hostname**: `0.0.0.0`
+| Check | Result | Notes |
+|-------|--------|-------|
+| `npm install --package-lock-only` | Passed | Generated `backend/package-lock.json` |
+| `npm ci` | Passed | Added 35 packages, 36 audited |
+| `npm run type-check` (`tsc --noEmit`) | Passed | 0 errors under strict mode |
+| `npm run build` (`next build`) | Passed | Built `.next/standalone/server.js` and `.next/static` cleanly |
+| `GET /api/v1/health` (dev mode, no Supabase/OpenAI env) | Passed | `HTTP/1.1 200 OK`, `{"success":true,"service":"kaamflow-backend","status":"healthy"}` |
+| Prod standalone startup without Supabase env | Passed (expected fail-fast) | `instrumentation.ts` threw `Missing required production environment variable(s): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY` |
+| `GET /api/v1/health` (prod standalone with `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, no `OPENAI_API_KEY`) | Passed | `HTTP/1.1 200 OK`, `{"success":true,"service":"kaamflow-backend","status":"healthy"}` |
+| Validation unit checks (`isValidPhoneIN`, `requireFields`, `parseJsonBody`) | Passed | Tested `+91`, `91`, formatted numbers, `0`/`false` fields, empty/malformed JSON |
+| Frontend inspection (`frontend` branch `npm ci && npm run build`) | Passed | Read-only check; Next.js 16.4.6 + Tailwind v4.3.3 + shadcn/ui built cleanly |
 
-### compose.yaml
+### Implemented / Configured but Not Tested Here
 
-- **Spec version**: Current Compose specification (no `version` field)
-- **Services defined**: `backend` only
-- **Backend health check**: `wget -qO- http://localhost:8000/api/v1/health`
-- **Frontend service**: Commented placeholder — to be completed after Raja's integration
-- **Environment**: All variables passed from host `.env` with safe defaults
-- **No hardcoded secrets**
+| Check | Status | Reason |
+|-------|--------|-------|
+| `docker compose config` | Not run | `docker` CLI / Docker Desktop is not installed in this environment |
+| `docker compose up --build` | Not run | `docker` CLI / Docker Desktop is not installed in this environment |
 
----
+### Planned but Not Implemented (Out of Scope)
 
-## 10. Commands
-
-### Install and run (development)
-
-```bash
-cd backend
-npm install
-npm run dev
-# → http://localhost:8000
-```
-
-### Type check
-
-```bash
-cd backend
-npm run type-check
-```
-
-### Production build
-
-```bash
-cd backend
-npm run build
-npm start
-```
-
-### Docker
-
-```bash
-# From repository root
-cp .env.example .env
-docker compose up --build
-# → http://localhost:8000/api/v1/health
-```
-
-### Validate Docker Compose config
-
-```bash
-docker compose config
-```
+- Supabase database schema, client, auth, and RLS
+- Voice recording/transcription and OpenAI extraction
+- WhatsApp Cloud API webhook & simulation mode
+- Enquiries, jobs, technicians, estimates, approvals, and reports endpoints
 
 ---
 
-## 11. Health Endpoint Test Results
+## 10. Compatibility & Integration Notes for Raja's Frontend
 
-> **Status: Implemented but not runtime-tested.**
-
-The endpoint implementation is correct and follows the Next.js App Router route handler pattern. Runtime testing requires installing dependencies and starting the server locally:
-
-```bash
-cd backend
-npm install
-npm run dev
-curl http://localhost:8000/api/v1/health
-```
-
-Expected:
-
-```json
-{
-  "success": true,
-  "service": "kaamflow-backend",
-  "status": "healthy"
-}
-```
-
-> **Nirvan must run this test locally after pulling the branch to confirm before Task 2 begins.**
+1. **Error payload shape mismatch to align in Task 2:** Raja's `frontend/src/services/api-client.ts` currently reads `payload.message` on non-OK HTTP responses, while backend `ApiErrorResponse` returns `{ success: false, error: string, details?: Record<string, string> }`. Either backend error responses should include `message` alongside `error` or `api-client.ts` should read `payload.error ?? payload.message`.
+2. **CORS:** `next.config.ts` sets `Access-Control-Allow-Origin` from `FRONTEND_ORIGIN` (default `http://localhost:3000`).
+3. **API Base URL:** Browser calls use `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`; Docker server-side calls can use `http://backend:8000`.
+4. **Repository hygiene notes:** Both `README.md` and `readme.md` exist on `main` and `backend-foundation` (causing a case-collision warning on macOS APFS), and an extra `backend-foundation]` branch exists on GitHub. Neither was deleted to avoid unauthorized deletions.
 
 ---
 
-## 12. TypeScript and Production Build Results
+## 11. Recommended Next Task
 
-> **Status: Implemented but not runtime-tested.**
-
-All TypeScript files use strict mode. No `any` types. Path alias `@/*` is configured.  
-Build and type-check commands must be run locally after `npm install`:
-
-```bash
-npm run type-check   # expected: no errors
-npm run build        # expected: build succeeds, .next/standalone generated
-```
-
-> **Nirvan must confirm these pass locally before Task 2 begins.**
-
----
-
-## 13. Compatibility with Raja's Frontend
-
-- Backend is a **separate** Next.js application. Zero shared dependencies or config with the frontend.
-- API base URL is configurable via `NEXT_PUBLIC_API_BASE_URL` in the frontend's `.env`.
-- For local development: `http://localhost:8000`
-- For Docker (server-side calls): `http://backend:8000` (Compose service name)
-- For Docker (browser-side calls): `http://localhost:8000` (via port mapping)
-- Audio upload endpoint (future) will accept `multipart/form-data`.
-- Raja's frontend code and dependencies were **not modified**.
-
----
-
-## 14. Security Measures
-
-- `SUPABASE_SERVICE_ROLE_KEY` is never exposed through `NEXT_PUBLIC_*` variables.
-- `env.ts` is server-only and never imported by client components.
-- Docker image runs as non-root user (`nextjs`, UID 1001).
-- `.env` is excluded from git via `.gitignore`.
-- CORS is restricted to `FRONTEND_ORIGIN` only.
-- No secrets are hardcoded anywhere.
-
----
-
-## 15. Known Limitations and Unfinished Work
-
-| Item | Status |
-|------|--------|
-| `npm install` / build / health check not run against live server | Not tested (no local clone) |
-| `services/` directory is empty | Placeholder for Task 2 |
-| Supabase client not configured | Planned for Task 2 |
-| OpenAI / voice processing not implemented | Future task |
-| Job and enquiry API endpoints | Future task |
-| Frontend Docker service in `compose.yaml` | Pending Raja's integration |
-| `docker compose config` validation | Not run (Docker not available in agent env) |
-
----
-
-## 16. Recommended Next Task
-
-**Task 2: Supabase integration and first data endpoints**
-
-1. Configure Supabase client in `src/lib/supabase.ts`.
-2. Create database schema (jobs, enquiries, technicians tables).
-3. Implement `POST /api/v1/enquiries` — accept voice transcript, store raw enquiry.
-4. Implement `GET /api/v1/jobs` and `GET /api/v1/jobs/[id]`.
-5. Confirm health endpoint passes live test first.
-
----
-
-*This report was generated as part of KaamFlow Task 1 completion. Do not begin Task 2 until Nirvan has reviewed this foundation and confirmed the health endpoint works locally.*
+**Task 2: Supabase Schema, Client, and Core Auth/Data Foundation** (after Nirvan validates `docker compose config` & `docker compose up --build` on a machine with Docker, and aligns the `error`/`message` contract with Raja).

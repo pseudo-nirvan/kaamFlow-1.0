@@ -1,54 +1,50 @@
 /**
- * src/config/env.ts
- *
- * Central environment configuration.
- *
- * ⚠ï¸  Never import this in client-side code.
- *      NEXT_PUBLIC_* variables are intentionally NOT defined here —
- *      they belong in the frontend application.
+ * Server-only environment configuration.
+ * Never import this module from client components.
  */
 
-function requireEnv(key: string): string {
-  const value = process.env[key];
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${key}`);
-  }
-  return value;
-}
-
-function optionalEnv(key: string, fallback: string): string {
+function optionalEnv(key: string, fallback = ""): string {
   return process.env[key] ?? fallback;
 }
 
-// ---- Server config -------------------------------------------------------
+function parsePort(value: string): number {
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid PORT value "${value}". Expected an integer from 1 to 65535.`);
+  }
+  return port;
+}
 
 export const env = {
-  /** Port the backend listens on. Default: 8000 */
-  port: parseInt(optionalEnv('PORT', '8000'), 10),
-
-  /** Allowed browser origin for CORS. Default: http://localhost:3000 */
-  frontendOrigin: optionalEnv('FRONTEND_ORIGIN', 'http://localhost:3000'),
-
-  /** Supabase project URL. Required in production. */
-  supabaseUrl: optionalEnv('SUPABASE_URL', ''),
-
-  /** Supabase service-role key. NEVER expose to the browser. */
-  supabaseServiceRoleKey: optionalEnv('SUPABASE_SERVICE_ROLE_KEY', ''),
-
-  /** OpenAI API key for voice/LLM features. Optional in development. */
-  openaiApiKey: optionalEnv('OPENAI_API_KEY', ''),
-
-  /** True when running in production. */
-  isProd: process.env.NODE_ENV === 'production',
+  port: parsePort(optionalEnv("PORT", "8000")),
+  frontendOrigin: optionalEnv("FRONTEND_ORIGIN", "http://localhost:3000"),
+  supabaseUrl: optionalEnv("SUPABASE_URL"),
+  supabaseServiceRoleKey: optionalEnv("SUPABASE_SERVICE_ROLE_KEY"),
+  openaiApiKey: optionalEnv("OPENAI_API_KEY"),
+  isProd: process.env.NODE_ENV === "production",
 } as const;
 
 /**
- * Call this at startup to validate required production credentials.
- * Not called automatically so dev mode can start without credentials.
+ * Validate credentials required for production persistence.
+ * AI credentials remain optional so the API can start when voice features
+ * are not configured.
  */
 export function validateProductionEnv(): void {
-  if (env.isProd) {
-    requireEnv('SUPABASE_URL');
-    requireEnv('SUPABASE_SERVICE_ROLE_KEY');
+  if (!env.isProd) return;
+
+  const missing: string[] = [];
+  if (!env.supabaseUrl) missing.push("SUPABASE_URL");
+  if (!env.supabaseServiceRoleKey) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required production environment variable(s): ${missing.join(", ")}`,
+    );
+  }
+
+  try {
+    new URL(env.supabaseUrl);
+  } catch {
+    throw new Error("SUPABASE_URL must be a valid absolute URL.");
   }
 }

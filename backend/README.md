@@ -1,63 +1,32 @@
 # KaamFlow Backend
 
-Next.js REST API backend for KaamFlow — a voice-first home maintenance platform for India.
+Next.js App Router REST API backend for KaamFlow.
 
-## Stack
+## Requirements
 
-- **Framework**: Next.js 15 (App Router, API routes only)
-- **Language**: TypeScript 5.7 (strict mode)
-- **Runtime**: Node.js 20 LTS
-- **Package manager**: npm
-- **Port**: 8000
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js ≥ 20
+- Node.js 20 LTS (or >= 20)
 - npm
+- Docker (optional, for containerized builds)
 
-### Install dependencies
+## Install and Run
 
 ```bash
 cd backend
-npm install
-```
-
-### Environment
-
-```bash
+npm ci
 cp ../.env.example .env
-# Edit .env and fill in credentials (Supabase / OpenAI not required for dev)
-```
-
-### Development
-
-```bash
 npm run dev
-# Backend available at http://localhost:8000
 ```
 
-### Production build
+The API runs at `http://localhost:8000`.
 
-```bash
-npm run build
-npm start
-```
-
-### Type check
+## Verification Checks
 
 ```bash
 npm run type-check
+npm run build
 ```
 
-## API Endpoints
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/v1/health` | Health check |
-
-### Health check
+## Health Endpoint
 
 ```bash
 curl http://localhost:8000/api/v1/health
@@ -73,37 +42,48 @@ Expected response:
 }
 ```
 
+## Environment Variables
+
+| Variable | Required in Dev | Required in Prod | Notes |
+|----------|----------------|------------------|-------|
+| `PORT` | No (default `8000`) | No (default `8000`) | Must be integer `1–65535` |
+| `FRONTEND_ORIGIN` | No (default `http://localhost:3000`) | Recommended | Used for `/api/*` CORS header |
+| `SUPABASE_URL` | No | Yes | Validated at startup in `src/instrumentation.ts` |
+| `SUPABASE_SERVICE_ROLE_KEY` | No | Yes | Server-only; never prefix with `NEXT_PUBLIC_` |
+| `OPENAI_API_KEY` | No | No (optional until AI tasks) | Server-only |
+
+Development can run without Supabase or OpenAI credentials. In production (`NODE_ENV=production`), `src/instrumentation.ts` validates `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` at server startup.
+
 ## Docker
 
+Run from the repository root:
+
 ```bash
-# From the repository root
+docker compose config
 docker compose up --build
 ```
 
-See the root `compose.yaml` for the full service configuration.
+- Browser clients must call `http://localhost:8000`.
+- Container-to-container server requests can use `http://backend:8000`.
+- `compose.yaml` currently defines only the `backend` service until `frontend` is integrated.
 
 ## Project Structure
 
 ```text
 backend/
 ├── src/
-│   ├── app/api/v1/health/route.ts   # Health endpoint
-│   ├── config/env.ts                # Environment configuration
-│   ├── lib/errors.ts               # HTTP error helpers
-│   ├── lib/validation.ts           # Input validation utilities
-│   └── types/                       # Shared TypeScript types
+│   ├── instrumentation.ts           # Production env validation on Node.js server startup
+│   ├── app/api/v1/health/route.ts   # GET /api/v1/health
+│   ├── config/env.ts                # Server-only env parsing & validation
+│   ├── lib/errors.ts                # Consistent JSON HTTP error helpers
+│   ├── lib/validation.ts            # Indian phone, required-field, and JSON body helpers
+│   └── types/                       # Shared API, enquiry, and job types
 ├── Dockerfile
 ├── .dockerignore
 ├── next.config.ts
 ├── tsconfig.json
-└── package.json
+├── package.json
+└── package-lock.json
 ```
 
-## Frontend Integration
-
-The frontend communicates with this backend via REST.
-
-- **Local development**: `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`
-- **Inside Docker**: use the Compose service name `backend` for server-to-server calls; the browser must use the host-mapped port.
-
-See `IMPLEMENTATION_REPORT.md` for the full technical report.
+See [`IMPLEMENTATION_REPORT.md`](IMPLEMENTATION_REPORT.md) for the full audit and verification report.
