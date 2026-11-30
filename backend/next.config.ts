@@ -1,8 +1,9 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // Run only as an API server — no pages or static assets needed
-  // Set custom port via `next dev --port 8000` / `next start --port 8000`
+  // Standalone output for Docker production image
+  output: 'standalone',
+
   reactStrictMode: true,
 
   // Allow CORS from the frontend origin configured in env
