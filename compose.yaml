@@ -1,0 +1,40 @@
+# KaamFlow — Docker Compose
+#
+# PARTIAL — Backend service only.
+# The frontend service will be added once Raja's frontend application
+# is integrated into the monorepo.
+#
+# Usage:
+#   docker compose up --build          # start backend only
+#   docker compose config              # validate config
+#
+# Full stack will be runnable via `docker compose up --build` after
+# frontend integration.
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      NODE_ENV: production
+      PORT: 8000
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # frontend:
+  #   Placeholder — to be completed after Raja's frontend is integrated.
+  #   Required env for frontend container:
+  #     NEXT_PUBLIC_API_BASE_URL: http://backend:8000  (server-side)
+  #     or http://localhost:8000  (browser-side, via host port mapping)
